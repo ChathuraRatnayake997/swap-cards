@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Swipe Card Quiz</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #f5f5f5;
+            min-height: 100vh;
+        }
+        
+        .container {
+            max-width: 400px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        
+        .question {
+            font-size: 1.5rem;
+            font-weight: bold;
+            margin-bottom: 30px;
+            text-align: center;
+            color: #333;
+        }
+        
+        .card-container {
+            position: relative;
+            height: 300px;
+            margin-bottom: 30px;
+        }
+        
+        .card {
+            position: absolute;
+            width: 100%;
+            height: 200px;
+            background-color: white;
+            border-radius: 12px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.3rem;
+            padding: 25px;
+            transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1), background-color 0.3s ease;
+        }
+        
+        .buttons {
+            display: flex;
+            justify-content: space-between;
+            gap: 20px;
+        }
+        
+        button {
+            flex: 1;
+            padding: 12px 0;
+            border: none;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        
+        #swipe-left {
+            background-color: #ff4d4d;
+            color: white;
+        }
+        
+        #swipe-right {
+            background-color: #4CAF50;
+            color: white;
+        }
+        
+        button:hover {
+            opacity: 0.9;
+            transform: translateY(-2px);
+        }
+        
+        .result {
+            margin-top: 30px;
+            padding: 25px;
+            background-color: white;
+            border-radius: 12px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+            text-align: center;
+        }
+        
+        .correct-answer {
+            font-size: 1.2rem;
+            font-weight: bold;
+            margin-bottom: 15px;
+            color: #333;
+        }
+        
+        .context {
+            font-size: 1rem;
+            color: #666;
+            line-height: 1.5;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="question">What is the symbol of Sodium?</div>
+        <div class="card-container" id="card-container">
+            <!-- Cards will be generated here -->
+        </div>
+        <div class="buttons">
+            <button id="swipe-left">Swipe Left</button>
+            <button id="swipe-right">Swipe Right</button>
+        </div>
+        <div class="result" id="result" style="display: none;">
+            <div class="correct-answer" id="correct-answer"></div>
+            <div class="context" id="context"></div>
+        </div>
+    </div>
+    
+    <script>
+        // Quiz data
+        const quizData = {
+            question: "What is the symbol of Sodium?",
+            options: [
+                { text: "A. Na", correct: true },
+                { text: "B. K", correct: false },
+                { text: "C. Li", correct: false },
+                { text: "D. H", correct: false }
+            ],
+            context: "Sodium (Na) is an alkali metal commonly found in salts."
+        };
+        
+        // DOM elements
+        const cardContainer = document.getElementById('card-container');
+        const resultDiv = document.getElementById('result');
+        const correctAnswerDiv = document.getElementById('correct-answer');
+        const contextDiv = document.getElementById('context');
+        const swipeLeftBtn = document.getElementById('swipe-left');
+        const swipeRightBtn = document.getElementById('swipe-right');
+        
+        // State variables
+        let currentCardIndex = 0;
+        let selectedAnswer = null;
+        let isDragging = false;
+        let startX = 0;
+        let startY = 0;
+        let currentCard = null;
+        
+        // Generate cards
+        function generateCards() {
+            quizData.options.forEach((option, index) => {
+                const card = document.createElement('div');
+                card.className = 'card';
+                card.textContent = option.text;
+                card.dataset.correct = option.correct;
+                card.style.zIndex = quizData.options.length - index; // Stack cards with higher z-index on top
+                
+                // Add touch event listeners
+                card.addEventListener('touchstart', handleStart, false);
+                card.addEventListener('touchmove', handleMove, false);
+                card.addEventListener('touchend', handleEnd, false);
+                
+                // Add mouse event listeners
+                card.addEventListener('mousedown', handleStart, false);
+                card.addEventListener('mousemove', handleMove, false);
+                card.addEventListener('mouseup', handleEnd, false);
+                card.addEventListener('mouseleave', handleEnd, false);
+                
+                cardContainer.appendChild(card);
+            });
+        }
+        
+        // Handle start of drag
+        function handleStart(e) {
+            const touch = e.type === 'touchstart' ? e.touches[0] : e;
+            startX = touch.clientX;
+            startY = touch.clientY;
+            isDragging = true;
+            currentCard = e.target.closest('.card');
+        }
+        
+        // Handle drag movement
+        function handleMove(e) {
+            if (!isDragging) return;
+            e.preventDefault();
+            
+            const touch = e.type === 'touchmove' ? e.touches[0] : e;
+            const currentX = touch.clientX;
+            const currentY = touch.clientY;
+            const deltaX = currentX - startX;
+            const deltaY = currentY - startY;
+            
+            // Calculate rotation based on horizontal movement
+            const rotate = deltaX * 0.1;
+            
+            // Update card position and rotation
+            currentCard.style.transform = `translate(${deltaX}px, ${deltaY}px) rotate(${rotate}deg)`;
+            
+            // Change background color based on direction
+            if (deltaX > 0) {
+                currentCard.style.backgroundColor = 'rgba(76, 175, 80, 0.2)'; // Green
+            } else if (deltaX < 0) {
+                currentCard.style.backgroundColor = 'rgba(255, 77, 77, 0.2)'; // Red
+            } else {
+                currentCard.style.backgroundColor = 'white';
+            }
+        }
+        
+        // Handle end of drag
+        function handleEnd(e) {
+            if (!isDragging) return;
+            isDragging = false;
+            
+            const touch = e.type === 'touchend' ? e.changedTouches[0] : e;
+            const endX = touch.clientX;
+            const deltaX = endX - startX;
+            
+            if (deltaX > 100) {
+                // Swipe right - select answer
+                swipeRight();
+            } else if (deltaX < -100) {
+                // Swipe left - reject answer
+                swipeLeft();
+            } else {
+                // Reset card position
+                currentCard.style.transform = 'translate(0, 0) rotate(0deg)';
+                currentCard.style.backgroundColor = 'white';
+            }
+        }
+        
+        // Swipe right function
+        function swipeRight() {
+            currentCard = cardContainer.firstChild;
+            if (!currentCard) return;
+            
+            // Animate card off to the right
+            currentCard.style.transform = 'translate(100vw, 0) rotate(30deg)';
+            currentCard.style.transition = 'transform 0.5s cubic-bezier(0.34, 1.56, 0.64, 1)';
+            
+            // Record selected answer
+            selectedAnswer = currentCard.dataset.correct === 'true';
+            
+            // Remove card and check if all options are processed
+            setTimeout(() => {
+                currentCard.remove();
+                currentCardIndex++;
+                if (currentCardIndex >= quizData.options.length) {
+                    showResult();
+                }
+            }, 500);
+        }
+        
+        // Swipe left function
+        function swipeLeft() {
+            currentCard = cardContainer.firstChild;
+            if (!currentCard) return;
+            
+            // Animate card off to the left
+            currentCard.style.transform = 'translate(-100vw, 0) rotate(-30deg)';
+            currentCard.style.transition = 'transform 0.5s cubic-bezier(0.34, 1.56, 0.64, 1)';
+            
+            // Remove card and check if all options are processed
+            setTimeout(() => {
+                currentCard.remove();
+                currentCardIndex++;
+                if (currentCardIndex >= quizData.options.length) {
+                    showResult();
+                }
+            }, 500);
+        }
+        
+        // Show result after all options are processed
+        function showResult() {
+            // Find the correct answer
+            const correctOption = quizData.options.find(option => option.correct);
+            
+            // Update result UI
+            correctAnswerDiv.textContent = `Correct Answer: ${correctOption.text}`;
+            contextDiv.textContent = quizData.context;
+            
+            // Show result and hide buttons
+            resultDiv.style.display = 'block';
+            document.querySelector('.buttons').style.display = 'none';
+        }
+        
+        // Add button event listeners
+        swipeLeftBtn.addEventListener('click', swipeLeft);
+        swipeRightBtn.addEventListener('click', swipeRight);
+        
+        // Initialize the quiz
+        generateCards();
+    </script>
+</body>
+</html>

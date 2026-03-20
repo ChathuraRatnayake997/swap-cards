@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Swipe Card Quiz</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="game-container">
+        <h1>Swipe Card Quiz</h1>
+        <div class="question" id="question">What is the symbol of Sodium?</div>
+        <div class="card-container" id="card-container">
+            <!-- Cards will be generated here -->
+        </div>
+        <div class="popup" id="popup">
+            <div class="popup-content" id="popupContent">
+                <h3 id="popupMessage">Message</h3>
+                <button id="nextButton">Next Question</button>
+            </div>
+        </div>
+        <div class="result" id="result" style="display: none;">
+            <div class="correct-answer" id="correct-answer"></div>
+            <div class="context" id="context"></div>
+            <button id="restartButton">Play Again</button>
+        </div>
+    </div>
+    <script src="script.js"></script>
+</body>
+</html>
